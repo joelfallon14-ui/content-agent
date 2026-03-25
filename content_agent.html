@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auto Shop Content Agent</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f5f5f3; min-height: 100vh; padding: 24px 16px; color: #1a1a1a; }
+  .container { max-width: 680px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: #666; margin-bottom: 20px; }
+  .section-label { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .card { background: #fff; border: 1px solid #e5e5e3; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; color: #555; font-weight: 500; }
+  .field input, .field textarea { font-size: 13px; padding: 8px 10px; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #1a1a1a; outline: none; font-family: inherit; }
+  .field input:focus, .field textarea:focus { border-color: #999; }
+  .field textarea { resize: vertical; min-height: 60px; }
+  .full { grid-column: 1 / -1; }
+  .tone-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tone-btn { font-size: 12px; padding: 6px 13px; border-radius: 20px; border: 1px solid #ddd; background: #f5f5f3; color: #555; cursor: pointer; transition: all .15s; }
+  .tone-btn.selected { background: #e8f0fe; color: #1a56db; border-color: #a4c3f8; }
+  .generate-btn { width: 100%; padding: 12px; font-size: 14px; font-weight: 600; border-radius: 10px; background: #1a1a1a; border: none; color: #fff; cursor: pointer; transition: opacity .15s; }
+  .generate-btn:hover { opacity: .85; }
+  .generate-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .script-card { background: #fff; border: 1px solid #e5e5e3; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .script-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .script-num { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: .06em; }
+  .copy-btn { font-size: 11px; padding: 4px 12px; border-radius: 12px; background: #f5f5f3; border: 1px solid #ddd; color: #555; cursor: pointer; }
+  .copy-btn:hover { background: #e8f5ee; color: #1a7a3f; border-color: #a4d4b8; }
+  .meta-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .chip { font-size: 11px; padding: 3px 10px; border-radius: 12px; background: #f5f5f3; color: #666; border: 1px solid #e5e5e3; }
+  .s-label { font-size: 11px; color: #888; font-weight: 500; margin-bottom: 4px; }
+  .s-text { font-size: 13px; color: #1a1a1a; line-height: 1.65; background: #f9f9f8; border-radius: 8px; padding: 10px 12px; margin-bottom: 11px; }
+  .hook-text { font-weight: 600; font-size: 14px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 11px; padding: 3px 8px; border-radius: 10px; background: #f0f4ff; color: #3366cc; border: 1px solid #c5d5f5; }
+  .error-box { background: #fff2f2; border: 1px solid #ffb3b3; border-radius: 10px; padding: 14px; font-size: 13px; color: #cc2200; margin-top: 12px; line-height: 1.6; }
+  .divider { border: none; border-top: 1px solid #e5e5e3; margin: 20px 0; }
+  .results-header { font-size: 13px; font-weight: 600; color: #444; margin-bottom: 14px; }
+  @media (max-width: 480px) { .field-row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Auto Shop Content Agent</h1>
+  <p class="subtitle">Enter a client's info and get ready-to-send video scripts</p>
+
+  <div class="section-label">Client info</div>
+  <div class="card">
+    <div class="field-row">
+      <div class="field">
+        <label>Shop name</label>
+        <input type="text" id="shopName" placeholder="e.g. Mike's Auto Repair" />
+      </div>
+      <div class="field">
+        <label>City</label>
+        <input type="text" id="city" placeholder="e.g. Columbus, Ohio" />
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field full">
+        <label>Services they offer</label>
+        <input type="text" id="services" placeholder="e.g. oil changes, brakes, tires, transmission, AC repair" />
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field full">
+        <label>Anything special about this shop (optional)</label>
+        <input type="text" id="special" placeholder="e.g. family owned 20 years, free inspections, same day service" />
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">Video tone</div>
+  <div class="tone-row" id="toneRow">
+    <div class="tone-btn selected" data-tone="Educational">Educational</div>
+    <div class="tone-btn" data-tone="Behind the scenes">Behind the scenes</div>
+    <div class="tone-btn" data-tone="Funny / relatable">Funny</div>
+    <div class="tone-btn" data-tone="Trust building">Trust building</div>
+    <div class="tone-btn" data-tone="Promotional">Promotional</div>
+  </div>
+
+  <div class="section-label">How many scripts</div>
+  <div class="tone-row" id="countRow">
+    <div class="tone-btn selected" data-count="2">2 scripts</div>
+    <div class="tone-btn" data-count="4">4 scripts</div>
+    <div class="tone-btn" data-count="8">8 scripts (full month)</div>
+  </div>
+
+  <button class="generate-btn" id="genBtn" onclick="generate()">Generate scripts</button>
+
+  <div id="results"></div>
+</div>
+
+<script>
+let selectedTone = 'Educational';
+let selectedCount = 2;
+
+document.getElementById('toneRow').addEventListener('click', e => {
+  const btn = e.target.closest('.tone-btn');
+  if (!btn) return;
+  document.querySelectorAll('#toneRow .tone-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedTone = btn.dataset.tone;
+});
+
+document.getElementById('countRow').addEventListener('click', e => {
+  const btn = e.target.closest('.tone-btn');
+  if (!btn) return;
+  document.querySelectorAll('#countRow .tone-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedCount = parseInt(btn.dataset.count);
+});
+
+async function generate() {
+  const shopName = document.getElementById('shopName').value.trim();
+  const city = document.getElementById('city').value.trim();
+  const services = document.getElementById('services').value.trim();
+  const special = document.getElementById('special').value.trim();
+  const results = document.getElementById('results');
+  const btn = document.getElementById('genBtn');
+
+  if (!shopName || !city || !services) {
+    results.innerHTML = '<div class="error-box">Please fill in shop name, city, and services before generating.</div>';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Generating scripts...';
+  results.innerHTML = '';
+
+  const prompt = `You are a social media content strategist for local auto shops. Generate exactly ${selectedCount} TikTok/Reels video scripts for this shop.
+
+Shop: ${shopName}
+City: ${city}
+Services: ${services}
+${special ? 'Special notes: ' + special : ''}
+Tone: ${selectedTone}
+
+Return ONLY valid JSON, no other text, no markdown fences:
+{
+  "scripts": [
+    {
+      "title": "short descriptive title",
+      "duration": "estimated duration e.g. 30s",
+      "hook": "opening line for first 2 seconds, attention grabbing",
+      "body": "main content 3-4 sentences conversational",
+      "cta": "call to action at the end",
+      "caption": "social media caption under 100 chars",
+      "hashtags": ["tag1", "tag2", "tag3", "tag4", "tag5"],
+      "filming_tip": "one practical tip for how to film this"
+    }
+  ]
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!res.ok) {
+      throw new Error('API error ' + res.status);
+    }
+
+    const data = await res.json();
+    const text = data.content.map(i => i.text || '').join('');
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+
+    if (!parsed.scripts || !parsed.scripts.length) throw new Error('No scripts returned');
+    renderScripts(parsed.scripts, shopName);
+
+  } catch(err) {
+    results.innerHTML = '<div class="error-box"><strong>Could not generate scripts.</strong><br><br>Make sure you are opening this file in a browser (not just double-clicking it). If the problem continues, try a different browser like Chrome or Edge.</div>';
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = 'Generate scripts';
+}
+
+window._scripts = [];
+
+function copyScript(idx) {
+  const s = window._scripts[idx];
+  const text = [
+    'HOOK:', s.hook, '',
+    'BODY:', s.body, '',
+    'CTA:', s.cta, '',
+    'CAPTION:', s.caption, '',
+    'HASHTAGS:', s.hashtags.map(h => '#' + h).join(' '), '',
+    'FILMING TIP:', s.filming_tip
+  ].join('\n');
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-' + idx);
+    if (btn) { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 1800); }
+  }).catch(() => {});
+}
+
+function renderScripts(scripts, shopName) {
+  window._scripts = scripts;
+  const results = document.getElementById('results');
+  let html = '<div class="divider"></div><div class="results-header">Scripts for ' + shopName + ' (' + scripts.length + ' total)</div>';
+
+  scripts.forEach((s, i) => {
+    html += `
+    <div class="script-card">
+      <div class="script-header">
+        <span class="script-num">Script ${i + 1} &mdash; ${s.title}</span>
+        <button class="copy-btn" id="copy-${i}" onclick="copyScript(${i})">Copy</button>
+      </div>
+      <div class="meta-row">
+        <span class="chip">${s.duration}</span>
+        <span class="chip">${selectedTone}</span>
+      </div>
+      <div class="s-label">Hook &mdash; first 2 seconds</div>
+      <div class="s-text hook-text">&ldquo;${s.hook}&rdquo;</div>
+      <div class="s-label">Body</div>
+      <div class="s-text">${s.body}</div>
+      <div class="s-label">Call to action</div>
+      <div class="s-text">${s.cta}</div>
+      <div class="s-label">Caption</div>
+      <div class="s-text">${s.caption}</div>
+      <div class="s-label">Hashtags</div>
+      <div class="tags" style="margin-bottom:11px">${s.hashtags.map(h => '<span class="tag">#' + h + '</span>').join('')}</div>
+      <div class="s-label">Filming tip</div>
+      <div class="s-text">${s.filming_tip}</div>
+    </div>`;
+  });
+
+  results.innerHTML = html;
+}
+</script>
+</body>
+</html>
